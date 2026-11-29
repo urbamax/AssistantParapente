@@ -52,7 +52,7 @@ export function openFlightCompare(flights) {
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.style.cssText =
-        'position:fixed;inset:0;z-index:3000;background:var(--bg-primary,#fff);color:var(--text-primary,#111);overflow-y:auto;-webkit-overflow-scrolling:touch;';
+        'position:fixed;inset:0;z-index:150000;background:var(--bg-app,#0b1120);color:var(--text-main,#fff);overflow-y:auto;-webkit-overflow-scrolling:touch;';
     const btn =
         'border:1px solid var(--border-light,#ccc);background:transparent;color:inherit;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:0.85rem;';
     overlay.innerHTML = `
@@ -78,7 +78,7 @@ export function openFlightCompare(flights) {
             </div>
             <div data-fc="readout" style="margin-top:8px;font-size:0.82rem;overflow-x:auto;"></div>
             <canvas data-fc="chart" style="width:100%;margin-top:6px;touch-action:none;cursor:crosshair;"></canvas>
-            <p data-fc="gnote" style="font-size:0.75rem;color:var(--text-secondary,#666);margin:4px 0 24px;">${escapeHTML(tc('gNote'))}</p>
+            <p data-fc="gnote" style="font-size:0.75rem;color:var(--text-secondary,#94a3b8);margin:4px 0 24px;">${escapeHTML(tc('gNote'))}</p>
         </div>`;
     document.body.appendChild(overlay);
     const $ = (name) => overlay.querySelector(`[data-fc="${name}"]`);
@@ -176,7 +176,7 @@ export function openFlightCompare(flights) {
                 .join('')}</tr></thead><tbody>${defs
                 .map(
                     ([key, label, f]) =>
-                        `<tr><td style="padding:4px 8px;color:var(--text-secondary,#666)">${escapeHTML(tc(label))}</td>${rows
+                        `<tr><td style="padding:4px 8px;color:var(--text-secondary,#94a3b8)">${escapeHTML(tc(label))}</td>${rows
                             .map(
                                 (r, i) =>
                                     `<td style="text-align:right;padding:4px 8px;${best[key] === i ? 'font-weight:700;' : ''}">${Number.isFinite(r.stats?.[key]) ? f(r.stats[key]) : '—'}</td>`,
@@ -201,7 +201,7 @@ export function openFlightCompare(flights) {
             <table style="border-collapse:collapse"><thead><tr><th></th>${['alt', 'speed', 'vario', 'g']
                 .map(
                     (k) =>
-                        `<th style="font-weight:500;color:var(--text-secondary,#666);padding:2px 6px">${escapeHTML(tc(`series_${k}`))}</th>`,
+                        `<th style="font-weight:500;color:var(--text-secondary,#94a3b8);padding:2px 6px">${escapeHTML(tc(`series_${k}`))}</th>`,
                 )
                 .join('')}</tr></thead><tbody>${rows}</tbody></table>`;
     };
@@ -256,6 +256,10 @@ export function openFlightCompare(flights) {
                 }),
             );
             if (!Number.isFinite(min)) return;
+            if (k === 'g') {
+                min = Math.min(min, 1);
+                max = Math.max(max, 1.5);
+            }
             if (k === 'vario') {
                 min = Math.min(min, -1);
                 max = Math.max(max, 1);
@@ -300,6 +304,7 @@ export function openFlightCompare(flights) {
         const ticks = Math.min(6, Math.max(2, Math.floor(w / 80)));
         for (let i = 0; i <= ticks; i++) {
             const tt = (dur / ticks) * i;
+            ctx.textAlign = i === ticks ? 'right' : 'center';
             ctx.fillText(formatElapsed(tt), left + (tt / dur) * w, baseY);
         }
         /** @type {any} */ (canvas)._geom = { left, w, dur };

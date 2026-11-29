@@ -1209,7 +1209,7 @@ html.dark-theme .bar-track {
     margin-bottom: 8px;
     border-radius: 8px;
     border: 1px solid var(--border-light);
-    background: var(--bg-secondary, var(--bg-primary));
+    background: var(--bg-surface);
     font-size: 0.85rem;
 }
 .logbook-compare-bar[hidden] {
