@@ -18,6 +18,8 @@ import { saveTextFile } from '../utils/download.js';
 import { printHtml } from '../utils/print.js';
 import { tt, tl } from './logbook_strings.js';
 import { LogbookStatsBase } from './logbook_stats.js';
+import IGCParser from '../services/igc_parser.js';
+import { alignFlight, canSelect, MAX_COMPARED_FLIGHTS } from '../services/flight_compare.js';
 
 // Le visualiseur 3D (28 Ko) ne sert qu'au clic sur « Voir la trace » : il est téléchargé à ce moment-là.
 let _loadedMap3D = null;
@@ -34,6 +36,118 @@ export class LogbookHistoryBase extends LogbookStatsBase {
         this.activeFilter = null;
         // Cartes dépliées par le pilote : toutes sont repliées à l'ouverture du carnet.
         this.expandedSessionIds = new Set();
+        // Vols cochés pour la comparaison (spec 065), dans l'ordre où ils ont été cochés.
+        this.compareIds = [];
+    }
+
+    // --- Comparaison de vols du même site (spec 065) ---
+    _hasTrace(session) {
+        return Boolean(
+            session && session.type === 'vol' && (session.rawIgc || session.traceCloud || session.traceGps?.length),
+        );
+    }
+
+    _compareFlights() {
+        return this.compareIds.map((id) => LogbookService.getFlightById(id)).filter(Boolean);
+    }
+
+    toggleCompareSelect(id) {
+        const key = String(id);
+        if (this.compareIds.includes(key)) {
+            this.compareIds = this.compareIds.filter((x) => x !== key);
+        } else {
+            const flight = LogbookService.getFlightById(key);
+            if (!this._hasTrace(flight) || !canSelect(this._compareFlights(), flight)) return;
+            if (this.compareIds.length >= MAX_COMPARED_FLIGHTS) {
+                alert(tl('compare.tooMany'));
+                return;
+            }
+            this.compareIds.push(key);
+        }
+        this._updateCompareUi();
+    }
+
+    clearCompareSelection() {
+        this.compareIds = [];
+        this._updateCompareUi();
+    }
+
+    // Met à jour les boutons des cartes et la barre « Comparer » sans reconstruire la liste.
+    _updateCompareUi() {
+        const selected = this._compareFlights();
+        this.compareIds = selected.map((f) => String(f.id));
+        document.querySelectorAll('.logbook-card[data-session-id]').forEach((card) => {
+            const id = /** @type {HTMLElement} */ (card).dataset.sessionId;
+            const btn = /** @type {HTMLButtonElement|null} */ (card.querySelector('.btn-compare-select'));
+            if (!btn) return;
+            const on = this.compareIds.includes(id);
+            const allowed = on || canSelect(selected, LogbookService.getFlightById(id));
+            btn.setAttribute('aria-pressed', String(on));
+            btn.classList.toggle('is-selected', on);
+            btn.disabled = !allowed;
+            btn.title = on ? tl('compare.selectedTitle') : allowed ? tl('compare.select') : tl('compare.otherSite');
+            btn.style.opacity = allowed ? '1' : '0.4';
+            btn.style.background = on ? 'var(--accent-orange)' : 'transparent';
+            btn.style.color = on ? '#fff' : 'var(--text-secondary)';
+        });
+        const bar = document.getElementById('logbook-compare-bar');
+        if (!bar) return;
+        const n = this.compareIds.length;
+        bar.style.display = n ? 'flex' : 'none';
+        bar.innerHTML = n
+            ? n < 2
+                ? `<span>${tt('compare.barOne')}</span><button type="button" class="action-btn-secondary" data-action="clearCompareSelection">${tt('compare.clear')}</button>`
+                : `<button type="button" class="action-btn-secondary" data-action="openCompare" style="border:1px solid var(--accent-orange);color:var(--accent-orange);"><i class="ri-git-compare-line"></i> ${tt('compare.bar', { count: n })}</button><button type="button" class="action-btn-secondary" data-action="clearCompareSelection">${tt('compare.clear')}</button>`
+            : '';
+    }
+
+    // Lit la trace d'un vol et la découpe du décollage à l'atterrissage.
+    async _loadAlignedFlight(session) {
+        let points = session.traceGps;
+        let takeoffIndex = 0;
+        let landingIndex = points ? points.length - 1 : 0;
+        let raw = session.rawIgc;
+        if (!raw && !(points && points.length)) raw = await LogbookService.getFlightTrace(session.id);
+        if (raw) {
+            const result = LogbookService.parseIGC(raw, session.altOffset || 0);
+            if (!result.success || !result.data.points) return null;
+            points = result.data.points;
+            takeoffIndex = result.data.takeoffIndex || 0;
+            landingIndex = IGCParser.detectLandingIndex(points);
+            if (landingIndex <= takeoffIndex) landingIndex = points.length - 1;
+        } else if (points?.length) {
+            takeoffIndex = IGCParser.detectTakeoffIndex(points);
+            landingIndex = IGCParser.detectLandingIndex(points);
+            if (landingIndex <= takeoffIndex) landingIndex = points.length - 1;
+        }
+        return points?.length ? alignFlight(points, takeoffIndex, landingIndex) : null;
+    }
+
+    async openCompare() {
+        const selected = this._compareFlights();
+        if (selected.length < 2) return;
+        const bar = document.getElementById('logbook-compare-bar');
+        if (bar) bar.textContent = tl('compare.loading');
+        const loaded = [];
+        const skipped = [];
+        for (const session of selected) {
+            const label = `${formatDateOnly(session.datetime)}${session.voile ? ` · ${session.voile}` : ''}`;
+            let aligned = null;
+            try {
+                aligned = await this._loadAlignedFlight(session);
+            } catch (err) {
+                console.warn('[LogbookView] Trace non lue pour la comparaison :', session.id, err);
+            }
+            if (aligned) loaded.push({ id: String(session.id), label, aligned });
+            else skipped.push(label);
+        }
+        this._updateCompareUi();
+        if (skipped.length) alert(tl('compare.skipped', { names: skipped.join(', ') }));
+        if (loaded.length < 2) {
+            alert(tl('compare.notEnough'));
+            return;
+        }
+        (await import('../components/flight_compare.js')).openFlightCompare(loaded);
     }
 
     // À fournir par LogbookView (onglets, formulaire et aides de recherche de sites).
@@ -265,7 +379,10 @@ export class LogbookHistoryBase extends LogbookStatsBase {
             return;
         }
 
-        let html = filterBannerHtml + this.renderImportsHtml();
+        let html =
+            `<div id="logbook-compare-bar" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;padding:8px;margin-bottom:8px;border-radius:8px;border:1px solid var(--border-light);background:var(--bg-secondary, var(--bg-primary));font-size:0.85rem;"></div>` +
+            filterBannerHtml +
+            this.renderImportsHtml();
         flights.forEach((session) => {
             try {
                 const isVol = session.type === 'vol';
@@ -389,7 +506,7 @@ export class LogbookHistoryBase extends LogbookStatsBase {
                             ${Array.isArray(session.pilotes) && session.pilotes.length > 0 ? `<div><strong>${tt('history.pilots')}</strong> ${escapeHTML(session.pilotes.join(', '))}</div>` : ''}
                         </div>
                         ${session.commentaire ? `<div class="session-comment">"${escapeHTML(session.commentaire)}"</div>` : ''}
-                        ${session.rawIgc || session.traceCloud || (session.traceGps && session.traceGps.length > 0) ? `<button class="btn-view-trace action-btn-secondary" style="margin-top: 10px; width: 100%; border: 1px solid var(--accent-orange); color: var(--accent-orange); padding: 8px; border-radius: 6px; cursor: pointer; background: transparent; transition: all 0.2s;" data-action="showTrace" data-args="${escapeHTML(session.id)}"><i class="ri-route-line"></i> ${tt('history.showTrace')}</button><button class="btn-download-trace action-btn-secondary" style="margin-top: 6px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer;" data-action="downloadTrace" data-args="${escapeHTML(session.id)}"><i class="ri-download-2-line"></i> ${tt('history.downloadIgc')}</button><div id="trace-container-${escapeHTML(session.id)}" style="display:none; margin-top: 10px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-light);"></div>` : ''}
+                        ${session.rawIgc || session.traceCloud || (session.traceGps && session.traceGps.length > 0) ? `<button class="btn-view-trace action-btn-secondary" style="margin-top: 10px; width: 100%; border: 1px solid var(--accent-orange); color: var(--accent-orange); padding: 8px; border-radius: 6px; cursor: pointer; background: transparent; transition: all 0.2s;" data-action="showTrace" data-args="${escapeHTML(session.id)}"><i class="ri-route-line"></i> ${tt('history.showTrace')}</button><button type="button" class="btn-compare-select action-btn-secondary" aria-pressed="false" style="margin-top: 6px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border-light);" data-action="toggleCompareSelect" data-args="${escapeHTML(session.id)}"><i class="ri-git-compare-line"></i> ${tt('compare.select')}</button><button class="btn-download-trace action-btn-secondary" style="margin-top: 6px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer;" data-action="downloadTrace" data-args="${escapeHTML(session.id)}"><i class="ri-download-2-line"></i> ${tt('history.downloadIgc')}</button><div id="trace-container-${escapeHTML(session.id)}" style="display:none; margin-top: 10px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-light);"></div>` : ''}
                         <div data-session-weather="${escapeHTML(session.id)}">${meteoHtml}</div>
                         </div>
                     </div>
@@ -407,6 +524,7 @@ export class LogbookHistoryBase extends LogbookStatsBase {
         destroyLoadedMap3D();
         container.innerHTML = html;
         this._restoreHistoryState(container, state);
+        this._updateCompareUi();
     }
 
     // Redessiner le carnet (après une modification, une synchro qui a changé des données…) ne doit
