@@ -620,6 +620,7 @@ const IGCParser = {
     detectTakeoffIndex: function (trace) {
         const WINDOW_MS = 20000;
         const SUSTAIN_MS = 60000;
+        const GAP_MS = 45000;
         const MIN_SPEED_KMH = 15;
         const MIN_VERTICAL_MS = 1.5;
         if (!trace || trace.length < 2) return 0;
@@ -640,12 +641,24 @@ const IGCParser = {
             airborneFrom.push(speedKmh > MIN_SPEED_KMH || verticalMs > MIN_VERTICAL_MS);
         }
 
+        // Un vol en soaring face au vent passe souvent sous les 15 km/h sans monter : on tolère
+        // donc de courts creux (GAP_MS) dans la série, tant que la moitié au moins des points
+        // de la série est « en vol ». Sans cela, le décollage était placé plusieurs minutes trop
+        // tard (et l'altitude de décollage faussée).
         for (let i = 0; i < trace.length; i++) {
             if (!airborneFrom[i]) continue;
-            let k = i;
-            while (k < trace.length && airborneFrom[k] && trace[k].timestamp - trace[i].timestamp < SUSTAIN_MS) k++;
-            if (k < trace.length && trace[k].timestamp - trace[i].timestamp >= SUSTAIN_MS) return i;
-            i = k; // la série s'est interrompue avant une minute : on repart après
+            let lastTrue = i;
+            let trues = 0;
+            let total = 0;
+            for (let k = i; k < trace.length; k++) {
+                if (trace[k].timestamp - trace[lastTrue].timestamp > GAP_MS) break;
+                total++;
+                if (airborneFrom[k]) {
+                    lastTrue = k;
+                    trues++;
+                }
+                if (trace[lastTrue].timestamp - trace[i].timestamp >= SUSTAIN_MS && trues * 2 >= total) return i;
+            }
         }
         return 0;
     },
