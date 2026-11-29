@@ -86,18 +86,15 @@ export class LogbookHistoryBase extends LogbookStatsBase {
             btn.classList.toggle('is-selected', on);
             btn.disabled = !allowed;
             btn.title = on ? tl('compare.selectedTitle') : allowed ? tl('compare.select') : tl('compare.otherSite');
-            btn.style.opacity = allowed ? '1' : '0.4';
-            btn.style.background = on ? 'var(--accent-orange)' : 'transparent';
-            btn.style.color = on ? '#fff' : 'var(--text-secondary)';
         });
         const bar = document.getElementById('logbook-compare-bar');
         if (!bar) return;
         const n = this.compareIds.length;
-        bar.style.display = n ? 'flex' : 'none';
+        bar.hidden = !n;
         bar.innerHTML = n
             ? n < 2
                 ? `<span>${tt('compare.barOne')}</span><button type="button" class="action-btn-secondary" data-action="clearCompareSelection">${tt('compare.clear')}</button>`
-                : `<button type="button" class="action-btn-secondary" data-action="openCompare" style="border:1px solid var(--accent-orange);color:var(--accent-orange);"><i class="ri-git-compare-line"></i> ${tt('compare.bar', { count: n })}</button><button type="button" class="action-btn-secondary" data-action="clearCompareSelection">${tt('compare.clear')}</button>`
+                : `<button type="button" class="action-btn-secondary" data-action="openCompare" style="border:1px solid var(--accent-orange);color:var(--accent-orange);"><i class="ri-scales-3-line"></i> ${tt('compare.bar', { count: n })}</button><button type="button" class="action-btn-secondary" data-action="clearCompareSelection">${tt('compare.clear')}</button>`
             : '';
     }
 
@@ -380,7 +377,7 @@ export class LogbookHistoryBase extends LogbookStatsBase {
         }
 
         let html =
-            `<div id="logbook-compare-bar" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;padding:8px;margin-bottom:8px;border-radius:8px;border:1px solid var(--border-light);background:var(--bg-secondary, var(--bg-primary));font-size:0.85rem;"></div>` +
+            '<div id="logbook-compare-bar" class="logbook-compare-bar" hidden></div>' +
             filterBannerHtml +
             this.renderImportsHtml();
         flights.forEach((session) => {
@@ -506,7 +503,7 @@ export class LogbookHistoryBase extends LogbookStatsBase {
                             ${Array.isArray(session.pilotes) && session.pilotes.length > 0 ? `<div><strong>${tt('history.pilots')}</strong> ${escapeHTML(session.pilotes.join(', '))}</div>` : ''}
                         </div>
                         ${session.commentaire ? `<div class="session-comment">"${escapeHTML(session.commentaire)}"</div>` : ''}
-                        ${session.rawIgc || session.traceCloud || (session.traceGps && session.traceGps.length > 0) ? `<button class="btn-view-trace action-btn-secondary" style="margin-top: 10px; width: 100%; border: 1px solid var(--accent-orange); color: var(--accent-orange); padding: 8px; border-radius: 6px; cursor: pointer; background: transparent; transition: all 0.2s;" data-action="showTrace" data-args="${escapeHTML(session.id)}"><i class="ri-route-line"></i> ${tt('history.showTrace')}</button><button type="button" class="btn-compare-select action-btn-secondary" aria-pressed="false" style="margin-top: 6px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border-light);" data-action="toggleCompareSelect" data-args="${escapeHTML(session.id)}"><i class="ri-git-compare-line"></i> ${tt('compare.select')}</button><button class="btn-download-trace action-btn-secondary" style="margin-top: 6px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer;" data-action="downloadTrace" data-args="${escapeHTML(session.id)}"><i class="ri-download-2-line"></i> ${tt('history.downloadIgc')}</button><div id="trace-container-${escapeHTML(session.id)}" style="display:none; margin-top: 10px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-light);"></div>` : ''}
+                        ${session.rawIgc || session.traceCloud || (session.traceGps && session.traceGps.length > 0) ? `<button class="btn-view-trace action-btn-secondary" style="margin-top: 10px; width: 100%; border: 1px solid var(--accent-orange); color: var(--accent-orange); padding: 8px; border-radius: 6px; cursor: pointer; background: transparent; transition: all 0.2s;" data-action="showTrace" data-args="${escapeHTML(session.id)}"><i class="ri-route-line"></i> ${tt('history.showTrace')}</button><button type="button" class="btn-compare-select action-btn-secondary" aria-pressed="false" style="margin-top: 6px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer;" data-action="toggleCompareSelect" data-args="${escapeHTML(session.id)}"><i class="ri-scales-3-line"></i> ${tt('compare.select')}</button><button class="btn-download-trace action-btn-secondary" style="margin-top: 6px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer;" data-action="downloadTrace" data-args="${escapeHTML(session.id)}"><i class="ri-download-2-line"></i> ${tt('history.downloadIgc')}</button><div id="trace-container-${escapeHTML(session.id)}" style="display:none; margin-top: 10px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-light);"></div>` : ''}
                         <div data-session-weather="${escapeHTML(session.id)}">${meteoHtml}</div>
                         </div>
                     </div>
