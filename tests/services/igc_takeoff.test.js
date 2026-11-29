@@ -38,6 +38,22 @@ function expectNear(index, expected, trace) {
     expect(deltaS).toBeLessThanOrEqual(20);
 }
 
+describe('IGCParser.detectTakeoffIndex: slope soaring below 15 km/h', () => {
+    it('keeps the takeoff at the start when a short climb is followed by slow soaring', () => {
+        // Montée de 45 s à 36 km/h, puis soaring face au vent à ~14 km/h sans prendre d'altitude
+        // (cas réel : Pointe de la Crèche). Le décollage ne doit pas glisser plusieurs minutes.
+        const { trace } = buildTrace([
+            { seconds: 45, speedKmh: 36, verticalMs: 1 },
+            { seconds: 30, speedKmh: 13, verticalMs: 0.05 },
+            { seconds: 30, speedKmh: 17, verticalMs: 0.05 },
+            { seconds: 30, speedKmh: 13, verticalMs: 0.05 },
+            { seconds: 30, speedKmh: 17, verticalMs: 0.05 },
+            { seconds: 300, speedKmh: 20, verticalMs: 0 },
+        ]);
+        expect(IGCParser.detectTakeoffIndex(trace)).toBe(0);
+    });
+});
+
 describe('IGCParser.detectTakeoffIndex', () => {
     it('skips the walk up and the wait on the takeoff', () => {
         const { trace, phaseStarts } = buildTrace([WALK, WAIT, FLIGHT]);
