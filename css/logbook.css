@@ -1195,3 +1195,37 @@ html.dark-theme .bar-track {
 .logbook-import-line button {
     cursor: pointer;
 }
+
+/* Compare several flights of the same site (spec 065) */
+.logbook-compare-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 8px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border-light);
+    background: var(--bg-surface);
+    font-size: 0.85rem;
+}
+.logbook-compare-bar[hidden] {
+    display: none;
+}
+.btn-compare-select {
+    border: 1px solid var(--border-light);
+    background: transparent;
+    color: var(--text-secondary);
+}
+.btn-compare-select.is-selected {
+    background: var(--accent-orange);
+    border-color: var(--accent-orange);
+    color: #fff;
+}
+.btn-compare-select:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}

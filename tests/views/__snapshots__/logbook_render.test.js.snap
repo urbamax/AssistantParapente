@@ -526,7 +526,7 @@ exports[`logbook renders (spec 014: identical before and after moving the texts)
 `;
 
 exports[`logbook renders (spec 014: identical before and after moving the texts) > history 1`] = `
-"
+"<div id="logbook-compare-bar" class="logbook-compare-bar" hidden=""></div>
                 <div class="logbook-card is-collapsed" data-session-id="f1">
                     <div class="logbook-card-header">
                         <div class="session-badge" style="background-color: var(--accent-orange)22; color: var(--accent-orange);">
@@ -576,7 +576,7 @@ exports[`logbook renders (spec 014: identical before and after moving the texts)
                             
                         </div>
                         <div class="session-comment">"Belle journée"</div>
-                        <button class="btn-view-trace action-btn-secondary" style="margin-top: 10px; width: 100%; border: 1px solid var(--accent-orange); color: var(--accent-orange); padding: 8px; border-radius: 6px; cursor: pointer; background: transparent; transition: all 0.2s;" data-action="showTrace" data-args="f1"><i class="ri-route-line"></i> Voir la trace 🗺️</button><button class="btn-download-trace action-btn-secondary" style="margin-top: 6px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer;" data-action="downloadTrace" data-args="f1"><i class="ri-download-2-line"></i> Télécharger l'IGC</button><div id="trace-container-f1" style="display:none; margin-top: 10px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-light);"></div>
+                        <button class="btn-view-trace action-btn-secondary" style="margin-top: 10px; width: 100%; border: 1px solid var(--accent-orange); color: var(--accent-orange); padding: 8px; border-radius: 6px; cursor: pointer; background: transparent; transition: all 0.2s;" data-action="showTrace" data-args="f1"><i class="ri-route-line"></i> Voir la trace 🗺️</button><button type="button" class="btn-compare-select action-btn-secondary" aria-pressed="false" style="margin-top: 6px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer;" data-action="toggleCompareSelect" data-args="f1" title="Comparer ce vol"><i class="ri-scales-3-line"></i> Comparer ce vol</button><button class="btn-download-trace action-btn-secondary" style="margin-top: 6px; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer;" data-action="downloadTrace" data-args="f1"><i class="ri-download-2-line"></i> Télécharger l'IGC</button><div id="trace-container-f1" style="display:none; margin-top: 10px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-light);"></div>
                         <div data-session-weather="f1">
             <div class="logbook-card-weather" style="margin-top: 10px; padding: 10px; background: rgba(14,165,233,0.06); border-radius: var(--radius-sm); border: 1px solid rgba(14,165,233,0.15); font-size: 0.85rem; color: var(--text-secondary);">
                 
